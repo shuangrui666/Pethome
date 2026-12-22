@@ -899,39 +899,42 @@ cd Pethome
 
 2. **安装依赖**
 ```bash
-# 前端
-cd client
+# 前端（在仓库根目录执行）
 npm install
 
 # 后端
-cd ../server
+cd server
 npm install
+cd ..
 ```
 
 3. **配置环境变量**
 
-在项目根目录创建 `.env` 文件：
+在 `server/` 目录创建 `.env` 文件（后端通过 dotenv 从其工作目录 `server/` 读取配置，放在项目根目录的 `.env` 不会被后端读取）；可直接复制 `server/.env.example` 再填写实际值：
 
 ```env
 # 数据库
 MONGODB_URI=mongodb://localhost:27017/pethome
 
-# JWT
-JWT_SECRET=your-secret-key-here
+# JWT（务必使用至少 32 位的随机字符串，勿直接使用示例值）
+JWT_SECRET=replace-with-a-unique-random-secret-at-least-32-characters-long
 
 # 端口
 PORT=5000
 ```
 
+`server/.env.example` 中还包含可选项：`JWT_EXPIRE`、`NODE_ENV`、`REALNAME_API_URL`、`REALNAME_API_KEY`、`UPLOAD_PATH`、`MAX_IMAGE_SIZE`、`WS_ORIGIN`，本地演示可保留默认值。
+
+前端无需额外配置：`next.config.js` 已默认 `NEXT_PUBLIC_API_URL=http://localhost:5000/api`、`NEXT_PUBLIC_SOCKET_URL=http://localhost:5000`；如需指向其他后端地址可再覆盖。
+
 4. **启动服务**
 
 ```bash
-# 后端（终端 1）
+# 后端（终端 1，在仓库根目录执行）
 cd server
 npm run dev
 
-# 前端（终端 2）
-cd client
+# 前端（终端 2，在仓库根目录执行）
 npm run dev
 ```
 
@@ -939,9 +942,15 @@ npm run dev
 
 打开浏览器访问 `http://localhost:3000`
 
+> **前端入口说明：** 当前活跃的前端是**仓库根目录**的 Next.js 项目（`app/`、`components/`、`src/`）。`client/` 目录是一套与根目录内容重复的历史副本（依赖未安装、近期未更新），**不作为安装与启动入口**；是否整合将在完成构建验证后另行决定。
+
+> **部署状态说明：** 根目录 `netlify.toml` 为静态导出策略（`publish = "out"`），而 `next.config.js` 尚未启用 `output: 'export'`，直接执行 `npm run build` 不会生成 `out/` 目录；`client/netlify.toml` 则采用 Netlify Next.js 插件方案。两套部署配置策略不一致，部署链路**待验证**，当前不提供在线演示（与文首演示说明一致）。
+
 ---
 
 ## 功能说明
+
+以下为核心模块示例；完整模块清单（12 项）详见上文「网站功能模块图」与「项目截图」章节。
 
 ### 宠物领养
 - 浏览附近可领养的宠物
@@ -978,7 +987,7 @@ npm run dev
 ### 开发规范
 
 - 遵循 [TypeScript](https://www.typescriptlang.org/) 类型规范
-- 使用 [ESLint](https://eslint.org/) 和 [Prettier](https://prettier.io/) 格式化代码
+- 使用 [ESLint](https://eslint.org/)（`next lint`，已随 `eslint-config-next` 配置）检查代码风格
 - 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/) 规范
 
 ---
