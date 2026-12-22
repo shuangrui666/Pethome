@@ -848,7 +848,6 @@ Pethome/
 ├── app/                    # 根目录 Next.js 页面结构（正式入口待核验）
 ├── components/             # 根目录共享组件
 ├── src/                    # 根目录源码相关目录
-├── client/                 # 另一套 Next.js 前端结构（与根目录存在重复）
 ├── server/                 # Express + TypeScript 后端
 │   └── src/
 │       ├── controllers/
@@ -862,12 +861,11 @@ Pethome/
 │   ├── user/               # 普通用户手册
 │   └── developer/          # 开发者技术手册
 ├── netlify.toml            # 根目录部署配置（策略待核验）
-├── client/netlify.toml     # client 部署配置（策略待核验）
 ├── README.md
 └── 项目文档结构图与推进计划.md
 ```
 
-> **重要说明：** 根目录与 `client/` 均存在前端项目文件，且两处 Netlify 配置策略不同。当前不据此认定正式构建入口，也不删除或合并任一目录。应在完成依赖、导入路径、本地构建和部署验证后再决定是否整合。
+> **重要说明：** 前端只保留**仓库根目录**这一份 Next.js 工程（`app/`、`components/`、`src/`），后端为 `server/`。原先与根目录重复的 `client/` 副本已于 2026-12-22 完成逐文件比对与全仓库引用核查、确认无功能性引用后经授权删除，历史内容可由 Git 历史回溯。根目录 `netlify.toml` 的部署策略与本地构建产物是否匹配仍待核验。
 
 ---
 
@@ -942,9 +940,9 @@ npm run dev
 
 打开浏览器访问 `http://localhost:3000`
 
-> **前端入口说明：** 当前活跃的前端是**仓库根目录**的 Next.js 项目（`app/`、`components/`、`src/`）。`client/` 目录是一套与根目录内容重复的历史副本（依赖未安装、近期未更新），**不作为安装与启动入口**；是否整合将在完成构建验证后另行决定。
+> **前端入口说明：** 当前唯一的前端是**仓库根目录**的 Next.js 项目（`app/`、`components/`、`src/`），安装与启动均在仓库根目录执行。仓库中曾与根目录内容重复的 `client/` 副本已于 2026-12-22 经引用核查后删除，不再作为任何入口存在。
 
-> **部署状态说明：** 根目录 `netlify.toml` 为静态导出策略（`publish = "out"`），而 `next.config.js` 尚未启用 `output: 'export'`，直接执行 `npm run build` 不会生成 `out/` 目录；`client/netlify.toml` 则采用 Netlify Next.js 插件方案。两套部署配置策略不一致，部署链路**待验证**，当前不提供在线演示（与文首演示说明一致）。
+> **部署状态说明：** 根目录 `netlify.toml` 为静态导出策略（`publish = "out"`），而 `next.config.js` 尚未启用 `output: 'export'`，直接执行 `npm run build` 不会生成 `out/` 目录。该配置与实际构建产物的匹配性仍**待验证**，当前不提供在线演示（与文首演示说明一致）。
 
 ---
 
