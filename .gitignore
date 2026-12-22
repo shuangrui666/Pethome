@@ -1,36 +1,57 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Ignore course work directories
+01-Field_Discovery/
+02-20Days_Challenge/
+03-AI_Collaboration/
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
+# Node modules
+node_modules/
+server/node_modules/
 
-# testing
-/coverage
+# Build outputs
+.next/
+out/
+dist/
+build/
+build_content/
+server/dist/
 
-# next.js
-/.next/
-/out/
+# Cache
+.cache/
+build_content/cache/
+temp_check/
+server/.qwen/
 
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# local env files
-.env*.local
-.env
-
-# vercel
-.vercel
-
-# typescript
+# TypeScript
 *.tsbuildinfo
-next-env.d.ts
+server/*.tsbuildinfo
+
+# Qwen configuration
+.qwen/
+
+# Temporary files
+temp/
+temp_check/
+*.tmp
+*.temp
+
+# Environment files
+.env
+.env.local
+.env.*.local
+server/.env
+server/.env.local
+server/.env.*.local
+
+# IDE
+.vscode/
+.idea/
+
+# Uploads
+server/uploads/
+server/logs/
+server/*.log
+server/npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
