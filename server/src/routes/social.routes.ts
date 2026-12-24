@@ -30,32 +30,32 @@ router.get('/friends', authenticate, getFriends);
 router.get('/friend-requests', authenticate, getFriendRequests);
 
 // 发送好友请求
-router.post('/friend-request', authenticate, [
+router.post('/friend-request', authenticate, validate([
   body('targetUserId').notEmpty().withMessage('请选择要添加的用户'),
   body('message').optional().trim().isLength({ max: 100 })
-], validate, sendFriendRequest);
+]), sendFriendRequest);
 
 // 接受好友请求
-router.post('/friend-request/accept', authenticate, [
+router.post('/friend-request/accept', authenticate, validate([
   body('requestId').notEmpty().withMessage('请求 ID 不能为空')
-], validate, acceptFriendRequest);
+]), acceptFriendRequest);
 
 // 拒绝好友请求
-router.post('/friend-request/reject', authenticate, [
+router.post('/friend-request/reject', authenticate, validate([
   body('requestId').notEmpty().withMessage('请求 ID 不能为空')
-], validate, rejectFriendRequest);
+]), rejectFriendRequest);
 
 // 取消好友
 router.delete('/friend/:friendId', authenticate, unfriend);
 
 // 创建遛狗聚会
-router.post('/meetup', authenticate, [
+router.post('/meetup', authenticate, validate([
   body('title').trim().isLength({ min: 5, max: 50 }).withMessage('标题 5-50 个字符'),
   body('description').trim().isLength({ min: 10, max: 300 }).withMessage('描述 10-300 个字符'),
   body('location').trim().notEmpty().withMessage('地点不能为空'),
   body('meetupTime').notEmpty().withMessage('请选择聚会时间'),
   body('maxParticipants').isNumeric().withMessage('请输入最大参与人数')
-], validate, createMeetup);
+]), createMeetup);
 
 // 获取聚会列表
 router.get('/meetup', authenticate, getMeetupList);

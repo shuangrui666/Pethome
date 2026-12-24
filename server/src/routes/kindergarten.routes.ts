@@ -27,49 +27,49 @@ router.get('/', getKindergartenList);
 router.get('/my', authenticate, getMyKindergartens);
 
 // 创建幼儿园 (需要权限)
-router.post('/', authenticate, upload.array('images', 10), [
+router.post('/', authenticate, upload.array('images', 10), validate([
   body('name').trim().isLength({ min: 3, max: 50 }).withMessage('幼儿园名称 3-50 个字符'),
   body('description').trim().isLength({ min: 20 }).withMessage('请详细描述'),
   body('address').trim().notEmpty().withMessage('地址不能为空'),
   body('phone').trim().notEmpty().withMessage('联系电话不能为空'),
   body('pricePerMonth').isNumeric().withMessage('请输入月费'),
   body('maxCapacity').isNumeric().withMessage('请输入最大容量')
-], validate, createKindergarten);
+]), createKindergarten);
 
 // 获取幼儿园详情
 router.get('/:id', getKindergartenById);
 
 // 更新幼儿园
-router.put('/:id', authenticate, upload.array('images', 10), [
+router.put('/:id', authenticate, upload.array('images', 10), validate([
   body('name').optional().trim().isLength({ min: 3, max: 50 }),
   body('description').optional().trim().isLength({ min: 20 }),
   body('address').optional().trim().notEmpty(),
   body('phone').optional().trim().notEmpty(),
   body('pricePerMonth').optional().isNumeric(),
   body('maxCapacity').optional().isNumeric()
-], validate, updateKindergarten);
+]), updateKindergarten);
 
 // 删除幼儿园
 router.delete('/:id', authenticate, deleteKindergarten);
 
 // 报名入园
-router.post('/:id/enroll', authenticate, [
+router.post('/:id/enroll', authenticate, validate([
   body('petId').notEmpty().withMessage('请选择宠物'),
   body('startDate').notEmpty().withMessage('请选择开始日期'),
   body('plan').isIn(['daily', 'weekly', 'monthly']).withMessage('计划类型无效')
-], validate, enrollPet);
+]), enrollPet);
 
 // 退园
-router.post('/:id/unenroll', authenticate, [
+router.post('/:id/unenroll', authenticate, validate([
   body('petId').notEmpty().withMessage('请选择宠物'),
   body('endDate').notEmpty().withMessage('请选择结束日期'),
   body('reason').optional().trim().isLength({ max: 200 })
-], validate, unenrollPet);
+]), unenrollPet);
 
 // 创建视频房间 (实时监控)
-router.post('/:id/video-room', authenticate, [
+router.post('/:id/video-room', authenticate, validate([
   body('roomName').trim().notEmpty().withMessage('房间名称不能为空')
-], validate, createVideoRoom);
+]), createVideoRoom);
 
 // 关闭视频房间
 router.delete('/:id/video-room/:roomId', authenticate, closeVideoRoom);
@@ -78,8 +78,8 @@ router.delete('/:id/video-room/:roomId', authenticate, closeVideoRoom);
 router.get('/:id/schedule', getClassSchedule);
 
 // 更新课程表
-router.put('/:id/schedule', authenticate, [
+router.put('/:id/schedule', authenticate, validate([
   body('classes').isArray().withMessage('课程必须是数组')
-], validate, updateClassSchedule);
+]), updateClassSchedule);
 
 export default router;

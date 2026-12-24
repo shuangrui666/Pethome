@@ -18,18 +18,20 @@ router.use((req, res, next) => {
 // 注册
 const registerValidations = [
   body('username').trim().isLength({ min: 3, max: 20 }).withMessage('用户名 3-20 个字符'),
-  body('email').optional().isEmail().withMessage('请输入有效的邮箱'),
+  body('email').optional({ checkFalsy: true }).isEmail().withMessage('请输入有效的邮箱'),
   body('password').isLength({ min: 6 }).withMessage('密码至少 6 个字符'),
-  body('phone').optional().isMobilePhone('zh-CN').withMessage('请输入有效的手机号')
+  body('phone').optional({ checkFalsy: true }).isMobilePhone('zh-CN').withMessage('请输入有效的手机号')
 ];
-router.post('/register', registerValidations, validate(registerValidations), register);
+// 校验链只能交给 validate() 执行一次：链本身就是中间件，再把它单独铺进路由会跑第二遍，
+// 导致 400 响应里每条错误重复出现。
+router.post('/register', validate(registerValidations), register);
 
 // 登录
 const loginValidations = [
   body('usernameOrEmail').notEmpty().withMessage('请输入用户名/邮箱/手机号'),
   body('password').notEmpty().withMessage('密码不能为空')
 ];
-router.post('/login', loginValidations, validate(loginValidations), login);
+router.post('/login', validate(loginValidations), login);
 
 // 获取当前用户信息 (需要认证)
 router.get('/me', authenticate, getProfile);
@@ -43,7 +45,7 @@ const updateProfileValidations = [
   body('phone').optional().isMobilePhone('zh-CN'),
   body('bio').optional().isLength({ max: 200 })
 ];
-router.put('/profile', authenticate, updateProfileValidations, validate(updateProfileValidations), updateProfile);
+router.put('/profile', authenticate, validate(updateProfileValidations), updateProfile);
 
 // 上传头像 (需要认证)
 router.post('/avatar', authenticate, upload.single('avatar'), uploadAvatar);

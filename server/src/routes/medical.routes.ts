@@ -21,14 +21,14 @@ router.get('/resources', getMedicalResources);
 router.get('/vets', getVetList);
 
 // 创建诊断
-router.post('/diagnosis', authenticate, [
+router.post('/diagnosis', authenticate, validate([
   body('petId').notEmpty().withMessage('请选择宠物'),
   body('symptoms').trim().notEmpty().withMessage('请描述症状'),
   body('duration').optional().trim(),
   body('temperature').optional().isNumeric(),
   body('appetite').optional().isIn(['normal', 'decreased', 'none']),
   body('behavior').optional().trim()
-], validate, createDiagnosis);
+]), createDiagnosis);
 
 // 获取诊断历史
 router.get('/diagnosis', authenticate, getDiagnosisHistory);
@@ -40,12 +40,12 @@ router.get('/diagnosis/:id', authenticate, getDiagnosisById);
 router.get('/medicines', authenticate, getMedicationRecommendations);
 
 // 预约兽医
-router.post('/vet-appointment', authenticate, [
+router.post('/vet-appointment', authenticate, validate([
   body('vetId').notEmpty().withMessage('请选择兽医'),
   body('petId').notEmpty().withMessage('请选择宠物'),
   body('appointmentTime').notEmpty().withMessage('请选择预约时间'),
   body('reason').trim().notEmpty().withMessage('请说明预约原因'),
   body('contactPhone').trim().notEmpty().withMessage('请联系电话不能为空')
-], validate, bookVetAppointment);
+]), bookVetAppointment);
 
 export default router;

@@ -14,18 +14,18 @@ import {
 } from '../controllers/adoption.controller';
 import { authenticate } from '../middleware/auth.middleware';
 import { validate } from '../middleware/validate.middleware';
-import { upload } from '../middleware/upload.middleware';
 
 const router = express.Router();
 
-// 获取领养申请列表 (公开浏览无需认证，创建/管理需要认证)
-router.get('/', getAdoptionList);
+// 获取领养申请列表（需认证；控制器内按归属过滤：本人提交的 + 自己宠物收到的，管理员全量）
+// 公开的领养浏览走 /api/pets/adoptable，本端点返回的是含申请人联系方式的申请记录。
+router.get('/', authenticate, getAdoptionList);
 
 // 获取我的领养申请
 router.get('/my', authenticate, getMyAdoptions);
 
 // 创建领养申请
-router.post('/', authenticate, upload.array('proofImages', 3), [
+router.post('/', authenticate, validate([
   body('petId').notEmpty().withMessage('请选择要领养的宠物'),
   body('reason').trim().isLength({ min: 10, max: 1000 }).withMessage('领养理由 10-1000 个字符'),
   body('livingSituation').isIn(['own-house', 'rent-house', 'dormitory', 'with-parents']).withMessage('居住环境类型无效'),
@@ -35,30 +35,32 @@ router.post('/', authenticate, upload.array('proofImages', 3), [
   body('otherPets').isBoolean().withMessage('其他宠物字段无效'),
   body('familySupport').isBoolean().withMessage('家人支持字段无效'),
   body('experience').optional().trim().isLength({ max: 500 }).withMessage('养宠经验不能超过 500 个字符')
-], validate, createAdoption);
+]), createAdoption);
 
 // 获取领养申请详情
 router.get('/:id', authenticate, getAdoptionById);
 
 // 更新领养申请 (需要认证)
-router.put('/:id', authenticate, upload.array('proofImages', 3), [
+router.put('/:id', authenticate, validate([
   body('reason').optional().trim().isLength({ min: 10, max: 500 }),
   body('livingSituation').optional().isIn(['own-house', 'rent-house', 'dormitory', 'with-parents']).withMessage('居住环境类型无效'),
   body('experience').optional().trim().isLength({ max: 500 }).withMessage('养宠经验不能超过 500 个字符')
-], validate, updateAdoption);
+]), updateAdoption);
 
 // 删除领养申请 (需要认证)
 router.delete('/:id', authenticate, deleteAdoption);
 
 // 审核通过 (需要权限)
-router.put('/:id/approve', authenticate, [
-  body('message').optional().trim().isLength({ max: 200 })
-], validate, approveAdoption);
+// 审批意见的契约字段是 notes：approveAdoption 读的就是 req.body.notes 并写入 reviewNote。
+// 原先校验的是 message，那个字段控制器从不读取，超长意见会直接落库。
+router.put('/:id/approve', authenticate, validate([
+  body('notes').optional().trim().isLength({ max: 200 })
+]), approveAdoption);
 
 // 审核拒绝 (需要权限)
-router.put('/:id/reject', authenticate, [
+router.put('/:id/reject', authenticate, validate([
   body('reason').trim().notEmpty().withMessage('请说明拒绝原因')
-], validate, rejectAdoption);
+]), rejectAdoption);
 
 // 取消领养申请 (pending → cancelled)
 router.patch('/:id/cancel', authenticate, cancelAdoption);

@@ -25,7 +25,7 @@ router.get('/', getServiceList);
 router.get('/my', authenticate, getMyServices);
 
 // 创建服务预约
-router.post('/', authenticate, [
+router.post('/', authenticate, validate([
   body('serviceType').isIn(['walk', 'grooming', 'boarding', 'training']).withMessage('服务类型无效'),
   body('providerId').notEmpty().withMessage('请选择服务提供者'),
   body('petId').notEmpty().withMessage('请选择宠物'),
@@ -34,19 +34,19 @@ router.post('/', authenticate, [
   body('duration').optional().isNumeric(),
   body('address').optional().trim(),
   body('specialRequirements').optional().trim().isLength({ max: 500 })
-], validate, createService);
+]), createService);
 
 // 获取服务详情
 router.get('/:id', getServiceById);
 
 // 更新服务预约
-router.put('/:id', authenticate, [
+router.put('/:id', authenticate, validate([
   body('serviceDate').optional().notEmpty(),
   body('serviceTime').optional().trim().notEmpty(),
   body('duration').optional().isNumeric(),
   body('address').optional().trim(),
   body('specialRequirements').optional().trim().isLength({ max: 500 })
-], validate, updateService);
+]), updateService);
 
 // 删除服务预约
 router.delete('/:id', authenticate, deleteService);
@@ -55,20 +55,20 @@ router.delete('/:id', authenticate, deleteService);
 router.put('/:id/confirm', authenticate, confirmService);
 
 // 完成服务
-router.put('/:id/complete', authenticate, [
+router.put('/:id/complete', authenticate, validate([
   body('summary').optional().trim().isLength({ max: 500 }),
   body('photos').optional().isArray()
-], validate, completeService);
+]), completeService);
 
 // 取消服务
-router.put('/:id/cancel', authenticate, [
+router.put('/:id/cancel', authenticate, validate([
   body('reason').trim().notEmpty().withMessage('请说明取消原因')
-], validate, cancelService);
+]), cancelService);
 
 // 评价服务
-router.post('/:id/rate', authenticate, [
+router.post('/:id/rate', authenticate, validate([
   body('rating').isInt({ min: 1, max: 5 }).withMessage('评分 1-5 分'),
   body('comment').optional().trim().isLength({ max: 500 })
-], validate, rateService);
+]), rateService);
 
 export default router;

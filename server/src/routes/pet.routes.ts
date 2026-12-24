@@ -29,20 +29,20 @@ router.get('/nearby', getNearbyPets);
 router.get('/my', authenticate, getMyPets);
 
 // 创建宠物 (需要认证)
-router.post('/', authenticate, upload.array('images', 5), [
+router.post('/', authenticate, upload.array('images', 5), validate([
   body('name').trim().notEmpty().withMessage('宠物名字不能为空'),
   body('species').isIn(['dog', 'cat', 'other']).withMessage('物种类型无效'),
   body('breed').trim().notEmpty().withMessage('品种不能为空'),
   body('gender').isIn(['male', 'female']).withMessage('性别无效'),
   body('age').isNumeric().withMessage('年龄必须是数字'),
   body('location.coordinates').optional().isArray()
-], validate, createPet);
+]), createPet);
 
 // 获取宠物详情
 router.get('/:id', getPetById);
 
 // 更新宠物 (需要认证)
-router.put('/:id', authenticate, upload.array('images', 5), [
+router.put('/:id', authenticate, upload.array('images', 5), validate([
   body('name').optional().trim().notEmpty(),
   body('species').optional().isIn(['dog', 'cat', 'other']),
   body('breed').optional().trim().notEmpty(),
@@ -50,7 +50,7 @@ router.put('/:id', authenticate, upload.array('images', 5), [
   body('age').optional().isNumeric(),
   body('isLost').optional().isBoolean(),
   body('isAdoptable').optional().isBoolean()
-], validate, updatePet);
+]), updatePet);
 
 // 删除宠物 (需要认证)
 router.delete('/:id', authenticate, deletePet);
