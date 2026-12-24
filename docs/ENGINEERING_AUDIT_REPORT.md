@@ -77,7 +77,7 @@
 ## 3. 已存在的真实代码基础（不等于验收通过）
 
 - Express 后端入口：`server/src/index.ts`。
-- MongoDB/Mongoose 连接：启动时读取 `MONGODB_URI`，未配置时回退到本机 MongoDB 地址。
+- MongoDB/Mongoose 连接：启动时读取 `MONGODB_URI`，并在连接后用 `ALLOWED_DB_NAMES` 白名单校验库名。缺少 `MONGODB_URI`、`JWT_SECRET` 或 `ALLOWED_DB_NAMES` 任一项时进程立即退出，白名单为空或库名不匹配时在任何读写之前断开退出；**不存在任何默认回退地址**。
 - 健康检查：`GET /api/health`。
 - 认证：注册、登录、当前用户资料和 JWT 中间件代码存在。
 - 宠物：创建、列表、详情、更新、删除、附近查询和我的宠物控制器代码存在。

@@ -908,11 +908,14 @@ cd ..
 
 3. **配置环境变量**
 
-在 `server/` 目录创建 `.env` 文件（后端通过 dotenv 从其工作目录 `server/` 读取配置，放在项目根目录的 `.env` 不会被后端读取）；可直接复制 `server/.env.example` 再填写实际值：
+在 `server/` 目录创建 `.env` 文件（后端通过 dotenv 从其工作目录 `server/` 读取配置，放在项目根目录的 `.env` 不会被后端读取）；**推荐直接复制 `server/.env.example`**（模板与源码要求已对齐），复制后至少补齐或替换以下三项：
 
 ```env
-# 数据库
-MONGODB_URI=mongodb://localhost:27017/pethome
+# 数据库连接串：末尾的库名必须同时出现在下面的 ALLOWED_DB_NAMES 里，否则后端会拒绝启动
+MONGODB_URI=mongodb://localhost:27017/pethome_med_test
+
+# 数据库名称白名单（必需，见下一节）：逗号分隔，只写库名，不含主机与端口
+ALLOWED_DB_NAMES=pethome_med_test
 
 # JWT（务必使用至少 32 位的随机字符串，勿直接使用示例值）
 JWT_SECRET=replace-with-a-unique-random-secret-at-least-32-characters-long
@@ -921,7 +924,34 @@ JWT_SECRET=replace-with-a-unique-random-secret-at-least-32-characters-long
 PORT=5000
 ```
 
+上述 `MONGODB_URI`、`ALLOWED_DB_NAMES`、`JWT_SECRET` 三项**全部是必需变量**：后端在 `server/src/index.ts` 启动时逐项校验，任一为空即打印缺失的**变量名（不打印变量的值）**并以退出码 `1` 中止，**不会使用任何默认值继续启动**。
+
 `server/.env.example` 中还包含可选项：`JWT_EXPIRE`、`NODE_ENV`、`REALNAME_API_URL`、`REALNAME_API_KEY`、`UPLOAD_PATH`、`MAX_IMAGE_SIZE`、`WS_ORIGIN`，本地演示可保留默认值。
+
+### 数据库名称白名单（`ALLOWED_DB_NAMES`）
+
+实现见 `server/src/utils/dbGuard.ts`，行为以该文件为准：
+
+- **作用**：限制进程**允许连接的 MongoDB 数据库名称**。连接建立后，程序读取 `mongoose.connection.name` 与本变量比对；不匹配时在任何读写操作之前断开连接并以退出码 `1` 中止。目的是防止「忘了配置」或「配错连接串」这类失误落到非预期的数据库上（本仓库历史上曾把正式库名写成默认值，已移除全部默认兜底）。
+- **格式**：多个库名用**英文逗号 `,`** 分隔，例如 `ALLOWED_DB_NAMES=pethome_dev,pethome_test`。每项两端的空白会被自动去除，空白项被忽略。
+- **匹配规则**：与库名做**大小写敏感的完全相等**比较，不支持前缀、通配符或正则。
+- **留空等于全部拒绝，不等于不限制**：未设置或解析后为空列表时，所有目标库（包括 `MONGODB_URI` 里写的库）都会被拒绝。这是刻意设计。
+- **与 `MONGODB_URI` 的关系**：白名单里必须包含 `MONGODB_URI` 路径最后一段所指的库名。示例：连接串 `mongodb://localhost:27017/pethome_med_test` ⇒ 白名单必须含 `pethome_med_test`。
+- **`server/.env` 不进入版本控制**（`.gitignore` 已排除各层 `.env`）。**请勿把生产环境的真实库名、连接字符串、账号、密码或密钥写入本文档或任何会提交的文件**；下文库名均为占位示例，请换成你本机实际使用的名称。
+
+按环境分别配置的建议（库名为占位示例）：
+
+| 环境 | `MONGODB_URI` 末尾库名 | `ALLOWED_DB_NAMES` 取值 | 说明 |
+|---|---|---|---|
+| 开发（日常本地调试） | `pethome_dev` | `pethome_dev` | 白名单只放自己这一个库 |
+| 测试（造数 / 回归 / 验收） | `pethome_test` | `pethome_test` | 造数脚本要 `ALLOW_DESTRUCTIVE_SEED=1`；建议与开发库分开 |
+| 生产 | 实际生产库名 | 只写该生产库名 | 若确需在本机操作生产库，请单独配置该环境的 `.env`，不要把生产库名提交进仓库 |
+
+同一条白名单同时约束以下三类入口，配置错误时的表现一致（都是**在读写之前退出**）：
+
+1. 后端服务启动（`npm run dev` / `npm start`）。
+2. `npm run seed:*` / `npm run seed:all` 种子脚本：这些脚本会 `deleteMany` 清空目标集合，因此**额外**需要显式设置 `ALLOW_DESTRUCTIVE_SEED=1`，否则在连接数据库之前就退出并列出将被清空的集合名。
+3. `server/scripts/update-indices.js` 索引维护脚本：**额外**需要 `ALLOW_INDEX_REBUILD=1`，可先用 `--dry-run` 只查看现状；该脚本以纯 `node` 运行，需先在 `server/` 执行 `npm run build` 生成 `dist/` 产物。
 
 前端无需额外配置：`next.config.js` 已默认 `NEXT_PUBLIC_API_URL=http://localhost:5000/api`、`NEXT_PUBLIC_SOCKET_URL=http://localhost:5000`；如需指向其他后端地址可再覆盖。
 
