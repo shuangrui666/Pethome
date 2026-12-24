@@ -977,7 +977,7 @@ export default function ShopDetailPage() {
               <p className="mb-2"><strong>📞 电话：</strong>{shop.phone}</p>
               <p className="mb-2"><strong>📧 邮箱：</strong>{shop.email}</p>
               <p className="mb-0"><strong>🕐 营业时间：</strong><br />
-                <small className="text-muted">{shop.businessHours}</small>
+                <small className="text-muted">{`${shop.businessHours.weekday} / ${shop.businessHours.weekend}`}</small>
               </p>
             </div>
           </div>

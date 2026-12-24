@@ -2,10 +2,32 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { getServices, Service } from '../../src/api/service'
+import { getServices } from '../../src/api/service'
+
+// 列表卡片的视图模型。providerName / serviceType / durationMinutes / location(文字地址) /
+// specialties / availableSlots / distance 都不在 src/api/service.ts 的 Service 契约内
+// （那里是 provider / type / duration / GeoJSON Point），因此不套用 Service 标注。
+interface ServiceCard {
+  _id: string
+  providerId: string
+  providerName: string
+  description: string
+  serviceType: string
+  price: number
+  durationMinutes: number
+  location: string
+  photos?: string[]
+  rating: number
+  reviewCount: number
+  availableSlots?: number
+  specialties?: string[]
+  distance?: number
+  createdAt: string
+  updatedAt: string
+}
 
 // 模拟上门服务数据
-const mockServices: Service[] = [
+const mockServices: ServiceCard[] = [
   {
     _id: 'service1',
     providerId: 'user1',
@@ -128,7 +150,7 @@ const mockServices: Service[] = [
 ]
 
 export default function ServicePage() {
-  const [services, setServices] = useState<Service[]>([])
+  const [services, setServices] = useState<ServiceCard[]>([])
   const [loading, setLoading] = useState(true)
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [distanceFilter, setDistanceFilter] = useState<string>('all')

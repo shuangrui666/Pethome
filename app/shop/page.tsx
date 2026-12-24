@@ -4,8 +4,24 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { getShops, Shop } from '../../src/api/shop'
 
+// 列表卡片视图模型：serviceType / hasMonitoring / groomingServices / boardingPrice
+// 不在 src/api/shop.ts 的 Shop 契约（type / services / priceRange / GeoJSON Point）内
+interface ShopCard {
+  _id: string
+  name: string
+  description: string
+  address: string
+  serviceType: string
+  photos: string[]
+  rating: number
+  reviewCount: number
+  hasMonitoring: boolean
+  groomingServices?: { name: string; price: number }[]
+  boardingPrice?: { regular: number; vip: number }
+}
+
 // 模拟宠物店数据
-const mockShops: Shop[] = [
+const mockShops: ShopCard[] = [
   {
     _id: 'shop1',
     name: '萌宠美容会所',
@@ -106,7 +122,7 @@ const mockShops: Shop[] = [
 ]
 
 export default function ShopPage() {
-  const [shops, setShops] = useState<Shop[]>([])
+  const [shops, setShops] = useState<ShopCard[]>([])
   const [loading, setLoading] = useState(true)
   const [serviceFilter, setServiceFilter] = useState<string>('all')
 

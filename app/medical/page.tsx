@@ -4,8 +4,24 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { getClinics, Clinic } from '../../src/api/medical'
 
+// 列表卡片视图模型：serviceType / is24Hours / doctorInfo / checkupPackages
+// 不在 src/api/medical.ts 的 Clinic 契约（services / emergency / doctors / GeoJSON Point）内
+interface ClinicCard {
+  _id: string
+  name: string
+  description: string
+  address: string
+  serviceType: string
+  photos: string[]
+  rating: number
+  reviewCount: number
+  is24Hours: boolean
+  doctorInfo?: { doctorName: string; title: string; experience: number }
+  checkupPackages?: { name: string; price: number }[]
+}
+
 // 模拟宠物医院数据
-const mockClinics: Clinic[] = [
+const mockClinics: ClinicCard[] = [
   {
     _id: 'medical1',
     name: '仁爱宠物医院',
@@ -106,7 +122,7 @@ const mockClinics: Clinic[] = [
 ]
 
 export default function MedicalPage() {
-  const [medicalClinics, setMedicalClinics] = useState<Clinic[]>([])
+  const [medicalClinics, setMedicalClinics] = useState<ClinicCard[]>([])
   const [loading, setLoading] = useState(true)
   const [serviceFilter, setServiceFilter] = useState<string>('all')
 

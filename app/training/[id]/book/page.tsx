@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { getTrainingById, bookTraining } from '../../../../src/api/training'
+import { getTrainingById, enrollTraining } from '../../../../src/api/training'
+import { getPets, Pet } from '../../../../src/api/pet'
 
 interface TrainingDetail {
   _id: string
@@ -30,6 +31,7 @@ export default function TrainingBookPage() {
   const [training, setTraining] = useState<TrainingDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [bookingData, setBookingData] = useState({
+    petId: '',
     petName: '',
     petBreed: '',
     petAge: '',
@@ -38,6 +40,8 @@ export default function TrainingBookPage() {
     notes: '',
   })
   const [submitting, setSubmitting] = useState(false)
+  const [pets, setPets] = useState<Pet[]>([])
+  const [loadingPets, setLoadingPets] = useState(false)
 
   useEffect(() => {
     loadTrainingDetail()
@@ -48,6 +52,7 @@ export default function TrainingBookPage() {
       setLoading(true)
       const data = await getTrainingById(trainingId)
       setTraining(data.training)
+      await loadPets()
     } catch (error) {
       console.error('加载训狗服务详情失败:', error)
     } finally {
@@ -55,11 +60,50 @@ export default function TrainingBookPage() {
     }
   }
 
+  const loadPets = async () => {
+    try {
+      setLoadingPets(true)
+      const data = await getPets()
+      setPets(data.data || data || [])
+    } catch (error) {
+      console.error('加载宠物列表失败:', error)
+    } finally {
+      setLoadingPets(false)
+    }
+  }
+
+  const handlePetSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const petId = e.target.value
+    const pet = pets.find((p) => p._id === petId)
+    setBookingData((prev) => ({
+      ...prev,
+      petId,
+      petName: pet?.name ?? prev.petName,
+      petBreed: pet?.breed ?? prev.petBreed,
+      petAge: pet ? `${pet.age} 岁` : prev.petAge,
+    }))
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!bookingData.petId) {
+      alert('请先选择要报名的宠物')
+      return
+    }
     try {
       setSubmitting(true)
-      await bookTraining(trainingId, bookingData)
+      // 后端 /training/:id/enroll 接受 petId、startDate、notes，故把期望时段并入备注
+      const notes = [
+        bookingData.notes.trim(),
+        bookingData.selectedTime ? `期望时段 ${bookingData.selectedTime}` : '',
+      ]
+        .filter(Boolean)
+        .join('；')
+      await enrollTraining(trainingId, {
+        petId: bookingData.petId,
+        startDate: bookingData.selectedDate,
+        notes,
+      })
       alert('预约成功！我们会尽快与您联系确认。')
       router.push('/training')
     } catch (error) {
@@ -198,6 +242,33 @@ export default function TrainingBookPage() {
               </div>
 
               <form onSubmit={handleSubmit}>
+                <div className="mb-3">
+                  <label htmlFor="petId" className="form-label">选择宠物 *</label>
+                  {pets.length > 0 ? (
+                    <select
+                      className="form-select"
+                      id="petId"
+                      required
+                      value={bookingData.petId}
+                      onChange={handlePetSelect}
+                    >
+                      <option value="">请选择宠物</option>
+                      {pets.map((pet) => (
+                        <option key={pet._id} value={pet._id}>
+                          {pet.name} ({pet.species === 'dog' ? '狗狗' : pet.species === 'cat' ? '猫咪' : pet.species}) - {pet.breed}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="alert alert-warning mb-0">
+                      <small>
+                        {loadingPets ? '宠物列表加载中…' : '您还没有宠物档案，请先在「我的宠物」中添加后再预约'}
+                      </small>
+                    </div>
+                  )}
+                  <div className="form-text">选择已有宠物后，下方信息将自动填充</div>
+                </div>
+
                 <div className="mb-3">
                   <label className="form-label">宠物姓名 *</label>
                   <input

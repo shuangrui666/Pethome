@@ -4,8 +4,23 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { getPosts, Post } from '../../src/api/post'
 
+// 列表卡片视图模型：作者以 populate 后的对象呈现，且不含 Post 契约要求的
+// authorId / tags / favorites / comments / isTop / status
+interface CommunityPostCard {
+  _id: string
+  title: string
+  content: string
+  category: string
+  author: { _id: string; username: string; avatar: string }
+  photos: string[]
+  likes: string[]
+  viewCount: number
+  createdAt: string
+  updatedAt: string
+}
+
 // 模拟社区帖子数据
-const mockPosts: Post[] = [
+const mockPosts: CommunityPostCard[] = [
   {
     _id: 'post1',
     title: '新手养狗必看！我的 30 天养狗经验总结',
@@ -121,7 +136,7 @@ const mockPosts: Post[] = [
 ]
 
 export default function CommunityPage() {
-  const [posts, setPosts] = useState<Post[]>([])
+  const [posts, setPosts] = useState<CommunityPostCard[]>([])
   const [loading, setLoading] = useState(true)
   const [category, setCategory] = useState<string>('all')
 

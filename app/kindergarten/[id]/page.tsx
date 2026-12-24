@@ -389,7 +389,7 @@ export default function KindergartenDetailPage() {
             </div>
             <div className="card-body">
               <ul className="mb-0">
-                {kindergarten.certifications.map((cert: string, index: number) => (
+                {kindergarten.certifications?.map((cert: string, index: number) => (
                   <li key={index} className="mb-2">✓ {cert}</li>
                 ))}
               </ul>

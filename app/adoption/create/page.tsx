@@ -60,11 +60,24 @@ export default function CreateAdoptionPage() {
       return
     }
 
+    // 居住环境是必填枚举：与 select 的 required 一致，空值不进类型与请求
+    if (!formData.livingSituation) {
+      alert('请选择居住环境')
+      return
+    }
+
     setLoading(true)
     try {
       await createAdoptionApplication({
         petId: selectedPet,
-        ...formData,
+        reason: formData.reason,
+        applicantPhone: formData.applicantPhone,
+        applicantEmail: formData.applicantEmail,
+        applicantAddress: formData.applicantAddress,
+        livingSituation: formData.livingSituation,
+        otherPets: formData.otherPets,
+        familySupport: formData.familySupport,
+        experience: formData.experience,
       })
       alert('领养申请提交成功！')
       router.push('/adoption')

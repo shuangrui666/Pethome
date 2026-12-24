@@ -4,8 +4,24 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { getTrainings, Training } from '../../src/api/training'
 
+// 列表卡片视图模型：trainerName / stage / location(文字地址) / certifications / availableSlots
+// 不在 src/api/training.ts 的 Training 契约（trainer / level / curriculum / GeoJSON Point）内
+interface TrainingCard {
+  _id: string
+  trainerName: string
+  description: string
+  location: string
+  stage: string
+  photos: string[]
+  price: number
+  rating: number
+  reviewCount: number
+  availableSlots: number
+  certifications: string[]
+}
+
 // 模拟训狗服务数据
-const mockTrainings: Training[] = [
+const mockTrainings: TrainingCard[] = [
   {
     _id: 'training1',
     trainerName: '王教练',
@@ -100,7 +116,7 @@ const mockTrainings: Training[] = [
 ]
 
 export default function TrainingPage() {
-  const [trainingServices, setTrainingServices] = useState<Training[]>([])
+  const [trainingServices, setTrainingServices] = useState<TrainingCard[]>([])
   const [loading, setLoading] = useState(true)
   const [stageFilter, setStageFilter] = useState<string>('all')
 

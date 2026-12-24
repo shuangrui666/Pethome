@@ -4,8 +4,27 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { getKindergartens, Kindergarten } from '../../src/api/kindergarten'
 
+// 列表卡片视图模型：price / ageGroup / capacity / availableSpots / amenities / isAvailable / owner
+// 不在 src/api/kindergarten.ts 的 Kindergarten 契约（priceRange / availableSlots / facilities / GeoJSON Point）内
+interface KindergartenCard {
+  _id: string
+  name: string
+  description: string
+  address: string
+  price: number
+  ageGroup: string
+  capacity: number
+  availableSpots: number
+  rating: number
+  reviewCount: number
+  photos: string[]
+  amenities: string[]
+  isAvailable: boolean
+  owner: { _id: string; name: string }
+}
+
 // 模拟幼儿园数据
-const mockKindergartens: Kindergarten[] = [
+const mockKindergartens: KindergartenCard[] = [
   {
     _id: '1',
     name: '快乐狗狗幼儿园',
@@ -89,7 +108,7 @@ const mockKindergartens: Kindergarten[] = [
 ]
 
 export default function KindergartenPage() {
-  const [kindergartens, setKindergartens] = useState<Kindergarten[]>([])
+  const [kindergartens, setKindergartens] = useState<KindergartenCard[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

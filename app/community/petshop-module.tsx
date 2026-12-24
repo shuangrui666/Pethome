@@ -3,28 +3,31 @@
 import React, { useState, useEffect } from 'react'
 import { getShops, getShopServices, Shop, ShopService } from '../../src/api/shop'
 
+// 本模块自有的展示模型。id 允许 string 以容纳后端 ObjectId；
+// logo/distance/image/openTime/tags 在 src/api/shop.ts 的 Shop 契约中没有对应字段，
+// 由下方适配器留空、渲染层兜底（此前把 Shop 直接当 PetShop 用，shop.tags.map 会抛错）
 interface PetShop {
-  id: number
+  id: string | number
   name: string
-  logo: string
+  logo?: string
   rating: number
   reviewCount: number
-  distance: string
-  tags: string[]
+  distance?: string
+  tags?: string[]
   services: string[]
-  image: string
+  image?: string
   phone: string
   address: string
-  openTime: string
+  openTime?: string
 }
 
 interface Service {
-  id: number
+  id: string | number
   name: string
   price: string
   duration: string
   description: string
-  image: string
+  image?: string
 }
 
 export default function PetShopModule() {
@@ -180,8 +183,29 @@ export default function PetShopModule() {
   ]
 
   // Display data with fallback to defaults
-  const displayShops = shops.length > 0 ? shops : defaultPetShops
-  const displayServices = shopServices.length > 0 ? shopServices : defaultServices
+  // src/api/shop.ts 的 Shop / ShopService 与本模块展示模型字段不同（价格与时长是数字、
+  // 服务内嵌在 shop.services、无 logo/distance/tags/image），显式适配后再渲染
+  const viewShops: PetShop[] = shops.map((shop) => ({
+    id: shop._id,
+    name: shop.name,
+    rating: shop.rating,
+    reviewCount: shop.reviewCount,
+    services: (shop.services || []).map((item) => item.name),
+    phone: shop.phone,
+    address: shop.address,
+    openTime: shop.workingHours?.length
+      ? `${shop.workingHours[0].open}-${shop.workingHours[0].close}`
+      : undefined,
+  }))
+  const viewServices: Service[] = shopServices.map((item) => ({
+    id: item._id ?? item.name,
+    name: item.name,
+    price: `¥${item.price}`,
+    duration: `${item.duration} 分钟`,
+    description: item.description,
+  }))
+  const displayShops = viewShops.length > 0 ? viewShops : defaultPetShops
+  const displayServices = viewServices.length > 0 ? viewServices : defaultServices
   const displayProducts = defaultProducts  // Products will remain as defaults for now
 
   const handleBookService = (shop: PetShop, service: string) => {
@@ -280,7 +304,7 @@ export default function PetShopModule() {
                 </div>
 
                 <div className="shop-tags">
-                  {shop.tags.map((tag, i) => (
+                  {shop.tags?.map((tag, i) => (
                     <span key={i} className="tag">{tag}</span>
                   ))}
                 </div>
@@ -426,7 +450,7 @@ export default function PetShopModule() {
               <div className="detail-section">
                 <h4>🏷️ 标签</h4>
                 <div className="detail-tags">
-                  {selectedShop.tags.map((tag, i) => (
+                  {selectedShop.tags?.map((tag, i) => (
                     <span key={i} className="tag">{tag}</span>
                   ))}
                 </div>

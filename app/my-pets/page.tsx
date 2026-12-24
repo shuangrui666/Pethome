@@ -309,7 +309,7 @@ export default function MyPetsPage() {
                       className="form-control"
                       value={formData.photoUrls}
                       onChange={(e) => setFormData({...formData, photoUrls: e.target.value})}
-                      rows="3"
+                      rows={3}
                       placeholder="请输入图片 URL，多个图片用逗号分隔"
                     />
                   </div>
@@ -320,7 +320,7 @@ export default function MyPetsPage() {
                       className="form-control"
                       value={formData.description}
                       onChange={(e) => setFormData({...formData, description: e.target.value})}
-                      rows="3"
+                      rows={3}
                       placeholder="介绍一下您的宠物吧～"
                     />
                   </div>

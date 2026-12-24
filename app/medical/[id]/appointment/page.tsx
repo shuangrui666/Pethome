@@ -3,7 +3,23 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import { getClinicById, createAppointment, Clinic, Appointment } from '../../../../src/api/medical'
+import { getClinicById, createAppointment, Clinic } from '../../../../src/api/medical'
+
+// 本页表单实际收集的形状：宠物信息是自由文本（petInfo/contactInfo 嵌套），
+// 与 src/api/medical.ts 的 Appointment（petId 为必填、date/time/reason 平铺）不同口径；
+// 提交时如何对齐（含后端 /medical/vet-appointment 的 vetId/appointmentTime/contactPhone）
+// 属于接口契约决策，未在本批次改动
+interface AppointmentDraft {
+  clinicId: string
+  doctorName: string
+  appointmentDate: string
+  appointmentTime: string
+  petInfo: { name: string; type: string; age: string; weight: string }
+  symptoms: string
+  contactInfo: { phone: string; email: string }
+  notes: string
+  status: string
+}
 
 export default function AppointmentPage() {
   const router = useRouter()
@@ -67,7 +83,7 @@ export default function AppointmentPage() {
     setSubmitting(true)
 
     try {
-      const appointmentData: Partial<Appointment> = {
+      const appointmentData: AppointmentDraft = {
         clinicId,
         doctorName: formData.doctorName,
         appointmentDate: formData.appointmentDate,

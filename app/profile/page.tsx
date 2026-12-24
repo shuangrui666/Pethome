@@ -2,10 +2,21 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { getUserProfile, updateUserProfile, User } from '../../src/api/auth'
+import { getMe, updateProfile } from '../../src/api/auth'
+
+// 个人中心展示的用户形状：/auth/me 返回的用户文档字段（后端 User 模型用 username，非 UserData.name）
+interface ProfileUser {
+  _id: string
+  username: string
+  email: string
+  phone?: string
+  avatar?: string
+  role?: string
+  createdAt: string
+}
 
 export default function ProfilePage() {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<ProfileUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
   const [formData, setFormData] = useState({
@@ -22,7 +33,7 @@ export default function ProfilePage() {
   const loadProfile = async () => {
     try {
       setLoading(true)
-      const data = await getUserProfile()
+      const data = await getMe()
       setUser(data.user)
       setFormData({
         username: data.user.username || '',
@@ -40,7 +51,7 @@ export default function ProfilePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await updateUserProfile(formData)
+      await updateProfile(formData)
       alert('资料更新成功！')
       setEditing(false)
       loadProfile()

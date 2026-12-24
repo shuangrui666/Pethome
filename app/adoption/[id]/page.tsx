@@ -25,22 +25,32 @@ interface PetInfo {
   description: string
 }
 
+// 字段名以后端 Adoption.model.ts 与 getAdoptionById 实际返回的文档形状为准：
+// applicantPhone / applicantEmail / livingSituation / otherPets / reviewNote / reviewBy / reviewAt
 interface AdoptionDetail {
   _id: string
   petId: PetInfo
   applicantId: ApplicantInfo
   reason: string
-  contactPhone: string
-  contactEmail: string
-  livingCondition: string
-  hasOtherPets: boolean
+  applicantPhone: string
+  applicantEmail: string
+  livingSituation: 'own-house' | 'rent-house' | 'dormitory' | 'with-parents'
+  otherPets: boolean
   familySupport: boolean
   status: 'pending' | 'approved' | 'rejected' | 'completed' | 'cancelled'
-  reviewComment?: string
-  reviewedBy?: string
-  reviewedAt?: string
+  reviewNote?: string
+  reviewBy?: string
+  reviewAt?: string
   createdAt: string
   updatedAt: string
+}
+
+// livingSituation 是后端枚举，直接渲染会显示英文键；标签与 app/adoption/create 的下拉一致
+const LIVING_SITUATION_LABELS: Record<string, string> = {
+  'own-house': '自有房屋',
+  'rent-house': '租房居住',
+  'dormitory': '宿舍',
+  'with-parents': '与父母同住',
 }
 
 export default function AdoptionDetailPage() {
@@ -72,15 +82,15 @@ export default function AdoptionDetailPage() {
           petId: response.data.petId,
           applicantId: response.data.applicantId,
           reason: response.data.reason,
-          contactPhone: response.data.contactPhone || '',
-          contactEmail: response.data.contactEmail || '',
-          livingCondition: response.data.livingCondition || '',
-          hasOtherPets: response.data.hasOtherPets || false,
+          applicantPhone: response.data.applicantPhone || '',
+          applicantEmail: response.data.applicantEmail || '',
+          livingSituation: response.data.livingSituation,
+          otherPets: response.data.otherPets || false,
           familySupport: response.data.familySupport || false,
           status: response.data.status || 'pending',
-          reviewComment: response.data.reviewComment,
-          reviewedBy: response.data.reviewedBy,
-          reviewedAt: response.data.reviewedAt,
+          reviewNote: response.data.reviewNote,
+          reviewBy: response.data.reviewBy,
+          reviewAt: response.data.reviewAt,
           createdAt: response.data.createdAt,
           updatedAt: response.data.updatedAt,
         }
@@ -222,8 +232,8 @@ export default function AdoptionDetailPage() {
                       {adoption.applicantId.realName && <p className="mb-0 text-muted small">真实姓名：{adoption.applicantId.realName}</p>}
                     </div>
                   </div>
-                  {adoption.contactPhone && <p className="mb-2"><strong>📞 联系电话：</strong>{adoption.contactPhone}</p>}
-                  {adoption.contactEmail && <p className="mb-2"><strong>📧 邮箱：</strong>{adoption.contactEmail}</p>}
+                  {adoption.applicantPhone && <p className="mb-2"><strong>📞 联系电话：</strong>{adoption.applicantPhone}</p>}
+                  {adoption.applicantEmail && <p className="mb-2"><strong>📧 邮箱：</strong>{adoption.applicantEmail}</p>}
                 </>
               )}
             </div>
@@ -239,8 +249,8 @@ export default function AdoptionDetailPage() {
               
               {/* 养宠环境信息 */}
               <h6 className="mb-3">🏠 养宠环境</h6>
-              <p className="mb-2"><strong>居住条件：</strong>{adoption.livingCondition || '未填写'}</p>
-              <p className="mb-2"><strong>家中已有宠物：</strong>{adoption.hasOtherPets ? '是' : '否'}</p>
+              <p className="mb-2"><strong>居住条件：</strong>{LIVING_SITUATION_LABELS[adoption.livingSituation] || '未填写'}</p>
+              <p className="mb-2"><strong>家中已有宠物：</strong>{adoption.otherPets ? '是' : '否'}</p>
               <p className="mb-2"><strong>家人支持：</strong>{adoption.familySupport ? '是' : '否'}</p>
             </div>
           </div>
@@ -252,12 +262,15 @@ export default function AdoptionDetailPage() {
                 <h5 className="mb-0">📋 审核信息</h5>
               </div>
               <div className="card-body">
-                {adoption.reviewedById && <p className="mb-2"><strong>审核人：</strong>{adoption.reviewedBy}</p>}
-                {adoption.reviewedAt && <p className="mb-2"><strong>审核时间：</strong>{new Date(adoption.reviewedAt).toLocaleString('zh-CN')}</p>}
-                {adoption.reviewComment && (
+                {/* reviewBy 是未被 populate 的 ObjectId 引用：getAdoptionById 只填充 petId 与
+                    applicantId，故此处渲染出的是 24 位十六进制 ID 而非审核人姓名。
+                    要显示姓名需后端在详情接口补 populate，属后端改动，本轮未授权。 */}
+                {adoption.reviewBy && <p className="mb-2"><strong>审核人：</strong>{adoption.reviewBy}</p>}
+                {adoption.reviewAt && <p className="mb-2"><strong>审核时间：</strong>{new Date(adoption.reviewAt).toLocaleString('zh-CN')}</p>}
+                {adoption.reviewNote && (
                   <>
                     <h6 className="mb-2">审核意见：</h6>
-                    <p className="text-muted">{adoption.reviewComment}</p>
+                    <p className="text-muted">{adoption.reviewNote}</p>
                   </>
                 )}
               </div>

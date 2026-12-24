@@ -4,8 +4,28 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { getDonations, Donation } from '../../src/api/donation'
 
+// 列表卡片视图模型：status 含后端契约之外的 'urgent'，并带文字 location
+// （src/api/donation.ts 的 Donation 只有 active|completed|cancelled 且无 location）
+interface DonationCard {
+  _id: string
+  title: string
+  description: string
+  targetAmount: number
+  amountRaised: number
+  beneficiaryId: string
+  beneficiaryType: string
+  photos: string[]
+  category: string
+  status: string
+  endDate: string
+  donorCount: number
+  createdAt: string
+  updatedAt: string
+  location: string
+}
+
 // 模拟捐赠项目数据
-const mockDonations: Donation[] = [
+const mockDonations: DonationCard[] = [
   {
     _id: 'donation1',
     title: '救助受伤流浪狗医疗费用',
@@ -128,7 +148,7 @@ const mockDonations: Donation[] = [
 ]
 
 export default function DonationPage() {
-  const [donations, setDonations] = useState<Donation[]>([])
+  const [donations, setDonations] = useState<DonationCard[]>([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState<string>('all')
 
@@ -306,9 +326,9 @@ export default function DonationPage() {
                       </span>
                     </div>
                     
-                    {donation.expireAt && (
+                    {donation.endDate && (
                       <div className="alert alert-warning mb-0 mt-2">
-                        <small>⏰ 截止日期：{new Date(donation.expireAt).toLocaleDateString('zh-CN')}</small>
+                        <small>⏰ 截止日期：{new Date(donation.endDate).toLocaleDateString('zh-CN')}</small>
                       </div>
                     )}
                   </div>
