@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from '../models/User.model';
 import LostPet from '../models/LostPet.model';
+import { assertDestructiveSeedAllowed, connectChecked } from '../utils/dbGuard';
 
 dotenv.config();
 
@@ -480,8 +481,10 @@ const lostPetsData = [
 
 async function seedLostPetsEnhanced() {
   try {
+    assertDestructiveSeedAllowed('seed:lost-pets-enhanced', ['lostpets']);
+
     // 连接数据库
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
+    await connectChecked('seed:lost-pets-enhanced');
     console.log('✅ 数据库连接成功');
 
     // 清空现有数据

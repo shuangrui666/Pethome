@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Post from '../src/models/Post.model';
+import { assertDestructiveSeedAllowed, connectChecked } from '../src/utils/dbGuard';
 
 dotenv.config();
 
@@ -88,7 +89,9 @@ function generateLikes(count: number) {
 
 async function seedPosts() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
+    assertDestructiveSeedAllowed('seed:posts', ['posts']);
+
+    await connectChecked('seed:posts');
     console.log('MongoDB 连接成功');
 
     // 清空现有数据

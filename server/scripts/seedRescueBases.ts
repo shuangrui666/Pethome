@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import RescueBase from '../src/models/RescueBase.model';
+import { assertDestructiveSeedAllowed, connectChecked } from '../src/utils/dbGuard';
 
 dotenv.config();
 
@@ -86,7 +87,9 @@ function generateDescription(): string {
 
 async function seedRescueBases() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
+    assertDestructiveSeedAllowed('seed:rescue-bases', ['rescuebases']);
+
+    await connectChecked('seed:rescue-bases');
     console.log('MongoDB 连接成功');
 
     // 清空现有数据

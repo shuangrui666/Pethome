@@ -1,10 +1,9 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import LostPet from '../models/LostPet.model';
+import { assertDestructiveSeedAllowed, connectChecked } from '../utils/dbGuard';
 
 dotenv.config();
-
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/pet-home';
 
 const mockLostPets = [
   {
@@ -172,8 +171,10 @@ const mockLostPets = [
 
 async function seedLostPets() {
   try {
+    assertDestructiveSeedAllowed('seed:lost-pets', ['lostpets']);
+
     console.log('🌱 Connecting to MongoDB...');
-    await mongoose.connect(MONGODB_URI);
+    await connectChecked('seed:lost-pets');
     console.log('✅ Connected to MongoDB');
 
     console.log('🗑️  Clearing existing lost pets...');

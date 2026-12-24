@@ -3,11 +3,14 @@ const mongoose = require('mongoose');
 const User = require('../models/User.model');
 const Pet = require('../models/Pet.model');
 const LostPet = require('../models/LostPet.model');
+const { assertDestructiveSeedAllowed, connectChecked } = require('../utils/dbGuard');
 
 async function seedLostPet() {
   try {
+    assertDestructiveSeedAllowed('seed:lost-pet-js', ['lostpets']);
+
     // 连接数据库
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
+    await connectChecked('seed:lost-pet-js');
     console.log('✅ 数据库连接成功');
 
     // 清空现有数据

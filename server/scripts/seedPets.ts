@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import User from '../src/models/User.model';
 import Pet from '../src/models/Pet.model';
 import Adoption from '../src/models/Adoption.model';
+import { assertDestructiveSeedAllowed, connectChecked } from '../src/utils/dbGuard';
 
 dotenv.config();
 
@@ -43,7 +44,10 @@ const generateEmail = (username: string, index: number) => `${username}${index}@
 
 async function seedPets() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
+    // 这个脚本是三个集合的全量重建，用户表里可能已有真实注册账号。
+    assertDestructiveSeedAllowed('seed:pets', ['users', 'pets', 'adoptions']);
+
+    await connectChecked('seed:pets');
     console.log('MongoDB 连接成功');
 
     // 清空现有数据

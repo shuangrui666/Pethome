@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Shop from '../src/models/Shop.model';
+import { assertDestructiveSeedAllowed, connectChecked } from '../src/utils/dbGuard';
 
 dotenv.config();
 
@@ -69,7 +70,9 @@ const generatePhone = () => {
 
 async function seedShops() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
+    assertDestructiveSeedAllowed('seed:shops', ['shops']);
+
+    await connectChecked('seed:shops');
     console.log('MongoDB 连接成功');
 
     // 清空现有数据

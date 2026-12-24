@@ -1,12 +1,13 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Pet from '../models/Pet.model';
+import { connectChecked } from '../utils/dbGuard';
 
 dotenv.config();
 
 async function queryPets() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
+    await connectChecked('query:pets');
     console.log('✅ 数据库连接成功\n');
 
     const pets = await Pet.find().limit(10);
