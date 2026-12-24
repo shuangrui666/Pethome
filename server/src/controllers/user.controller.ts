@@ -2,11 +2,15 @@ import { Request, Response } from 'express';
 import User from '../models/User.model';
 import { AuthRequest } from '../middleware/auth.middleware';
 
+// 对外公开的用户资料字段白名单：真实姓名、身份证号及正反面照、手机号、邮箱、住址、生日、
+// 精确定位、好友申请与私聊记录一律不对外返回；User.model 以后新增字段默认不公开。
+const PUBLIC_PROFILE_FIELDS = 'username avatar bio realNameVerified petCount createdAt';
+
 // 获取用户列表
 export const getUsers = async (req: Request, res: Response) => {
   try {
     const users = await User.find()
-      .select('-password')
+      .select(PUBLIC_PROFILE_FIELDS)
       .limit(50);
 
     res.json({
@@ -61,7 +65,7 @@ export const getUserProfile = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     
-    const user = await User.findById(id).select('-password');
+    const user = await User.findById(id).select(PUBLIC_PROFILE_FIELDS);
     
     if (!user) {
       return res.status(404).json({

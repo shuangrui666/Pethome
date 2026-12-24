@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import Pet from '../models/Pet.model';
+import Pet, { IPet } from '../models/Pet.model';
 import { AuthRequest } from '../middleware/auth.middleware';
 import mongoose from 'mongoose';
 
@@ -93,7 +93,8 @@ export const getPetById = async (req: Request, res: Response) => {
     const { id } = req.params;
     
     const pet = await Pet.findById(id)
-      .populate('ownerId', 'username avatar phone');
+      // 公开详情不得暴露主人的手机号；主人自己的信息通过 /api/pets/my 与 /api/users/me 获取。
+      .populate('ownerId', 'username avatar');
     
     if (!pet) {
       return res.status(404).json({
@@ -120,12 +121,21 @@ export const getPetById = async (req: Request, res: Response) => {
 export const updatePet = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
+
+    // 先做归属校验，再改写：归属与领养状态字段由服务端维护，不接受客户端改写，
+    // 否则请求只要携带 ownerId 就能把宠物过户给他人。
+    const updates: Partial<IPet> = { ...req.body };
+    delete updates.ownerId;
+    delete updates.ownerType;
+    delete updates.status;
+    delete updates._id;
+    delete updates.createdAt;
+    delete updates.updatedAt;
 
     // 检查宠物是否属于当前用户
-    const pet = await Pet.findOne({ 
-      _id: id, 
-      ownerId: req.user!.userId 
+    const pet = await Pet.findOne({
+      _id: id,
+      ownerId: req.user!.userId
     });
 
     if (!pet) {
@@ -142,7 +152,7 @@ export const updatePet = async (req: AuthRequest, res: Response) => {
 
     // 更新年龄为数字
     if (updates.age) {
-      updates.age = parseInt(updates.age);
+      updates.age = parseInt(String(updates.age));
     }
 
     const updatedPet = await Pet.findByIdAndUpdate(id, updates, {

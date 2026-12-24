@@ -80,12 +80,23 @@ export const createAdoption = async (req: AuthRequest, res: Response) => {
 };
 
 // 获取领养申请列表
-export const getAdoptionList = async (req: Request, res: Response) => {
+export const getAdoptionList = async (req: AuthRequest, res: Response) => {
   try {
     const { status, petType, page = 1, limit = 20 } = req.query;
+    const userId = req.user!.userId;
 
     const query: any = {};
     if (status) query.status = status;
+
+    // 领养申请里带申请人的姓名、手机、邮箱、住址，只能看自己提交的或自己宠物收到的；
+    // 全量只放开给管理员处理申诉。原先该端点对匿名开放，可分页拖走全部申请人资料。
+    if (req.user!.role !== 'admin') {
+      const myPets = await Pet.find({ ownerId: userId }).select('_id');
+      query.$or = [
+        { applicantId: userId },
+        { petId: { $in: myPets.map(p => p._id) } }
+      ];
+    }
 
     const applications = await Adoption.find(query)
       .populate('petId', 'name species breed images')
@@ -144,13 +155,14 @@ export const getAdoptionList = async (req: Request, res: Response) => {
 };
 
 // 获取领养申请详情
-export const getAdoptionById = async (req: Request, res: Response) => {
+export const getAdoptionById = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
+    const userId = req.user!.userId;
 
-    const application = await Adoption.findById(id)
-      .populate('petId', 'name species breed age images description')
-      .populate('applicantId', 'username phone email realName avatar bio');
+    // 先取未填充的原始记录判定访问者身份，再决定申请人字段暴露范围，
+    // 否则任何登录用户凭一个领养申请 ID 就能拖走陌生人的手机号、邮箱与真实姓名。
+    const application = await Adoption.findById(id);
 
     if (!application) {
       return res.status(404).json({
@@ -158,6 +170,17 @@ export const getAdoptionById = async (req: Request, res: Response) => {
         message: '领养申请不存在'
       });
     }
+
+    const pet = await Pet.findById(application.petId).select('ownerId');
+    const isApplicant = String(application.applicantId) === String(userId);
+    const isPetOwner = !!pet && String(pet.ownerId) === String(userId);
+    // 申请人看自己的资料、宠物主人需要联系方式才能推进审核、管理员处理申诉。
+    const canViewContact = isApplicant || isPetOwner || req.user!.role === 'admin';
+
+    await application.populate([
+      { path: 'petId', select: 'name species breed age images description' },
+      { path: 'applicantId', select: canViewContact ? 'username phone email realName avatar bio' : 'username avatar' }
+    ]);
 
     res.json({
       success: true,
@@ -413,7 +436,7 @@ export const getPendingApplicationsCount = async (req: AuthRequest, res: Respons
 export const updateAdoption = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { reason, livingConditions, experience } = req.body;
+    const { reason, livingSituation, experience } = req.body;
 
     const application = await Adoption.findOne({
       _id: id,
@@ -435,7 +458,7 @@ export const updateAdoption = async (req: AuthRequest, res: Response) => {
     }
 
     if (reason) application.reason = reason;
-    if (livingConditions) application.livingSituation = livingConditions;
+    if (livingSituation) application.livingSituation = livingSituation;
     if (experience) application.experience = experience;
 
     await application.save();
@@ -509,6 +532,14 @@ export const cancelAdoption = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    // 此前只判状态不判归属，任何登录用户猜到 ID 就能取消别人的领养申请。
+    if (String(application.applicantId) !== String(req.user!.userId) && req.user!.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: '无权限取消此申请'
+      });
+    }
+
     // 只有 pending 状态的申请可以取消
     if (application.status !== 'pending') {
       return res.status(400).json({
@@ -540,8 +571,7 @@ export const completeAdoption = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
-    const application = await Adoption.findById(id)
-      .populate('petId');
+    const application = await Adoption.findById(id);
 
     if (!application) {
       return res.status(404).json({
@@ -558,16 +588,31 @@ export const completeAdoption = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    // 权限口径与 approve/reject 保持一致：宠物主人或管理员。
+    // 原先只判状态，任何登录用户猜到 ID 就能把别人的领养流程标记为已完成。
+    const pet = await Pet.findById(application.petId);
+    if (!pet) {
+      return res.status(404).json({
+        success: false,
+        message: '宠物不存在'
+      });
+    }
+
+    if (String(pet.ownerId) !== String(req.user!.userId) && req.user!.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: '无权限完成此领养'
+      });
+    }
+
     application.status = 'completed';
     await application.save();
 
     // 更新宠物的领养状态
-    if (application.petId) {
-      await Pet.findByIdAndUpdate(application.petId._id, {
-        adoptionStatus: 'completed',
-        completedAt: new Date()
-      });
-    }
+    await Pet.findByIdAndUpdate(pet._id, {
+      adoptionStatus: 'completed',
+      completedAt: new Date()
+    });
 
     res.json({
       success: true,

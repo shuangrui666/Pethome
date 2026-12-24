@@ -11,8 +11,18 @@ export const createPost = async (req: AuthRequest, res: Response) => {
 
     const images = req.files ? (req.files as Express.Multer.File[]).map(file => `/uploads/${file.filename}`) : [];
 
+    // Post schema 要求 authorName (required: true)，先查用户取 username
+    const user = await User.findById(req.user!.userId);
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: '用户不存在'
+      });
+    }
+
     const post = new Post({
       authorId: req.user!.userId,
+      authorName: user.username,
       title,
       content,
       category,
@@ -475,18 +485,23 @@ export const deleteComment = async (req: AuthRequest, res: Response) => {
     const comment = post.comments[commentIndex];
 
     // 检查权限：只能删除自己的评论或管理员
-    if (comment.userId.toString() !== req.user!.userId) {
+    if (comment.userId.toString() !== req.user!.userId && req.user!.role !== 'admin') {
       return res.status(403).json({
         success: false,
         message: '无权限删除此评论'
       });
     }
 
-    // 删除评论（包括回复）
-    post.comments = post.comments.filter(
-      (c: any) => c._id.toString() !== commentId && c.parentCommentId?.toString() === commentId
+    // 删除评论（包括回复）：保留条件必须是“既不是目标评论本身、也不是目标的回复”。
+    // 原先写成 `c._id !== commentId && c.parentCommentId === commentId`，
+    // 只有“目标的回复”才满足，等于把帖子上除目标以外的全部评论一起清空。
+    const remainingComments = post.comments.filter(
+      (c: any) => c._id.toString() !== commentId && c.parentId?.toString() !== commentId
     );
-    post.commentsCount -= 1;
+    // 计数按实际删除条数递减（删根评论会连带删除其下回复），原先固定减 1 会让计数越删越虚高。
+    const removedCount = post.comments.length - remainingComments.length;
+    post.commentsCount = Math.max(0, post.commentsCount - removedCount);
+    post.comments = remainingComments;
     await post.save();
 
     res.json({
