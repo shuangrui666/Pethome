@@ -22,8 +22,18 @@ import socialRoutes from './routes/social.routes';
 import donationRoutes from './routes/donation.routes';
 import medicalRoutes from './routes/medical.routes';
 import trainingRoutes from './routes/training.routes';
+import { checkDbNameOrExit } from './utils/dbGuard';
 
 dotenv.config();
+
+// 启动前置校验：缺少关键配置时立即退出。只打印变量名，绝不打印变量的值。
+const REQUIRED_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ALLOWED_DB_NAMES'] as const;
+const missingEnv = REQUIRED_ENV.filter((name) => !process.env[name]);
+if (missingEnv.length > 0) {
+  console.error(`启动中止：缺少必需环境变量 ${missingEnv.join('、')}。`);
+  console.error('请在 server/.env 中配置（模板见 server/.env.example）；服务不会使用任何默认值继续启动。');
+  process.exit(1);
+}
 
 const app: Application = express();
 const httpServer = createServer(app);
@@ -106,9 +116,18 @@ io.on('connection', (socket) => {
 
 // 数据库连接
 const connectDB = async () => {
+  const mongoUri = process.env.MONGODB_URI;
+  if (!mongoUri) {
+    console.error('启动中止：缺少必需环境变量 MONGODB_URI；不连接任何默认数据库。');
+    process.exit(1);
+  }
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/pethome');
-    console.log('MongoDB 连接成功');
+    await mongoose.connect(mongoUri);
+    // 连上不等于连对：库名必须落在 ALLOWED_DB_NAMES 白名单内，否则在任何请求被处理之前退出。
+    await checkDbNameOrExit('服务启动');
+    // 打印目标库名与主机端口，便于第一时间发现连错库；不输出 URI 与任何凭据。
+    const { name, host, port } = mongoose.connection;
+    console.log(`MongoDB 连接成功：目标库 ${name} @ ${host}:${port}`);
   } catch (error) {
     console.error('MongoDB 连接失败:', error);
     process.exit(1);
