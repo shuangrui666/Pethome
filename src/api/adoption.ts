@@ -16,9 +16,9 @@ export interface Adoption {
   experience: string
   reason: string
   status: 'pending' | 'approved' | 'rejected' | 'completed' | 'cancelled'
-  reviewComment?: string
-  reviewedBy?: string
-  reviewedAt?: string
+  reviewNote?: string
+  reviewBy?: string
+  reviewAt?: string
   createdAt: string
   updatedAt: string
 }
@@ -158,16 +158,37 @@ const mockApplicantsData: Record<string, any> = {
 }
 
 // 模拟数据 - 领养详情
-const mockAdoptionDetails: Record<string, Adoption> = {
+// 兜底 mock 的字段命名已对齐后端 IAdoption（applicantPhone/applicantEmail/livingSituation/
+// otherPets/reviewNote/reviewBy/reviewAt）。仍不套用 Adoption：mock 的 petId/applicantId 是
+// 已填充的对象，而 Adoption 声明的是 ObjectId 字符串，两者结构不同。
+interface MockAdoptionDetail {
+  _id: string
+  petId: Record<string, unknown>
+  applicantId: Record<string, unknown>
+  reason: string
+  applicantPhone: string
+  applicantEmail: string
+  livingSituation: 'own-house' | 'rent-house' | 'dormitory' | 'with-parents'
+  otherPets: boolean
+  familySupport: boolean
+  status: 'pending' | 'approved' | 'rejected' | 'completed' | 'cancelled'
+  reviewNote?: string
+  reviewBy?: string
+  reviewAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+const mockAdoptionDetails: Record<string, MockAdoptionDetail> = {
   '1': {
     _id: '1',
     petId: mockPetsData['pet1'],
     applicantId: mockApplicantsData['user1'],
     reason: '我一直想养一只温顺的猫咪，这只小橘猫看起来很可爱。我有稳定的工作和收入，家里有足够的空间，家人也很支持我养宠物。',
-    contactPhone: '13800138001',
-    contactEmail: 'user1@example.com',
-    livingCondition: '自有住房，两室一厅，有独立的阳台和宠物活动空间',
-    hasOtherPets: false,
+    applicantPhone: '13800138001',
+    applicantEmail: 'user1@example.com',
+    livingSituation: 'own-house',
+    otherPets: false,
     familySupport: true,
     status: 'pending',
     createdAt: '2026-09-25T10:00:00.000Z',
@@ -178,10 +199,10 @@ const mockAdoptionDetails: Record<string, Adoption> = {
     petId: mockPetsData['pet2'],
     applicantId: mockApplicantsData['user2'],
     reason: '我已经有丰富的养狗经验，之前养过两只金毛。这只小狗看起来很健康，我想给它一个温暖的家。',
-    contactPhone: '13800138002',
-    contactEmail: 'user2@example.com',
-    livingCondition: '租房，一室一厅，小区环境好，附近有公园可以遛狗',
-    hasOtherPets: true,
+    applicantPhone: '13800138002',
+    applicantEmail: 'user2@example.com',
+    livingSituation: 'rent-house',
+    otherPets: true,
     familySupport: true,
     status: 'approved',
     createdAt: '2026-09-24T14:30:00.000Z',
@@ -192,10 +213,10 @@ const mockAdoptionDetails: Record<string, Adoption> = {
     petId: mockPetsData['pet3'],
     applicantId: mockApplicantsData['user3'],
     reason: '我是一名兽医，有专业的养宠知识和经验。这只小猫需要特别的照顾，我相信我能给它最好的护理。',
-    contactPhone: '13800138003',
-    contactEmail: 'user3@example.com',
-    livingCondition: '自有住房，三室一厅，有专门的宠物房间',
-    hasOtherPets: true,
+    applicantPhone: '13800138003',
+    applicantEmail: 'user3@example.com',
+    livingSituation: 'own-house',
+    otherPets: true,
     familySupport: true,
     status: 'pending',
     createdAt: '2026-09-26T16:20:00.000Z',
@@ -206,10 +227,10 @@ const mockAdoptionDetails: Record<string, Adoption> = {
     petId: mockPetsData['pet4'],
     applicantId: mockApplicantsData['user4'],
     reason: '退休后有时间照顾宠物，这只拉布拉多看起来很活泼，正好陪我一起散步锻炼。',
-    contactPhone: '13800138004',
-    contactEmail: 'user4@example.com',
-    livingCondition: '自有住房，一楼带院子，非常适合养狗',
-    hasOtherPets: false,
+    applicantPhone: '13800138004',
+    applicantEmail: 'user4@example.com',
+    livingSituation: 'own-house',
+    otherPets: false,
     familySupport: true,
     status: 'pending',
     createdAt: '2026-09-27T09:15:00.000Z',
@@ -220,15 +241,14 @@ const mockAdoptionDetails: Record<string, Adoption> = {
     petId: mockPetsData['pet5'],
     applicantId: mockApplicantsData['user5'],
     reason: '我住在广州天河区，工作稳定，周末有时间陪伴宠物。这只小奶猫很可爱，想给它一个家。',
-    contactPhone: '13800138005',
-    contactEmail: 'user5@example.com',
-    livingCondition: '租房，一居室，已经为宠物准备了安全的活动空间',
-    hasOtherPets: false,
+    applicantPhone: '13800138005',
+    applicantEmail: 'user5@example.com',
+    livingSituation: 'rent-house',
+    otherPets: false,
     familySupport: true,
     status: 'rejected',
-    reviewComment: '居住空间较小，建议考虑更小的宠物',
-    reviewedBy: '管理员',
-    reviewedAt: '2026-09-27T15:00:00.000Z',
+    reviewNote: '居住空间较小，建议考虑更小的宠物',
+    reviewAt: '2026-09-27T15:00:00.000Z',
     createdAt: '2026-09-27T11:00:00.000Z',
     updatedAt: '2026-09-27T15:00:00.000Z',
   },
@@ -237,10 +257,10 @@ const mockAdoptionDetails: Record<string, Adoption> = {
     petId: mockPetsData['pet6'],
     applicantId: mockApplicantsData['user6'],
     reason: '我是宠物爱好者，已经养了 3 只猫，这只美短看起来很健康，想给它找个好主人。',
-    contactPhone: '13800138006',
-    contactEmail: 'user6@example.com',
-    livingCondition: '自有住房，大户型，有专门的猫房',
-    hasOtherPets: true,
+    applicantPhone: '13800138006',
+    applicantEmail: 'user6@example.com',
+    livingSituation: 'own-house',
+    otherPets: true,
     familySupport: true,
     status: 'pending',
     createdAt: '2026-09-28T10:30:00.000Z',
@@ -251,14 +271,13 @@ const mockAdoptionDetails: Record<string, Adoption> = {
     petId: mockPetsData['pet7'],
     applicantId: mockApplicantsData['user7'],
     reason: '我在广州海珠区工作，每天回家可以陪伴宠物。这只边牧很聪明，我想训练它成为我的伙伴。',
-    contactPhone: '13800138007',
-    contactEmail: 'user7@example.com',
-    livingCondition: '租房，两室一厅，小区附近有宠物公园',
-    hasOtherPets: false,
+    applicantPhone: '13800138007',
+    applicantEmail: 'user7@example.com',
+    livingSituation: 'rent-house',
+    otherPets: false,
     familySupport: true,
     status: 'completed',
-    reviewedBy: '管理员',
-    reviewedAt: '2026-09-28T14:00:00.000Z',
+    reviewAt: '2026-09-28T14:00:00.000Z',
     createdAt: '2026-09-26T08:00:00.000Z',
     updatedAt: '2026-09-28T14:00:00.000Z',
   },
@@ -295,16 +314,6 @@ export const createAdoptionApplication = async (data: {
   return response.data
 }
 
-// 获取我的领养申请
-export const getMyAdoptions = async (params?: {
-  status?: string
-  page?: number
-  limit?: number
-}) => {
-  const response = await api.get('/adoption/my', { params })
-  return response.data
-}
-
 // 获取领养申请详情
 export const getAdoptionById = async (adoptionId: string) => {
   try {
@@ -322,41 +331,4 @@ export const getAdoptionById = async (adoptionId: string) => {
     }
     throw new Error('未找到领养申请信息')
   }
-}
-
-// 审核领养申请（管理员/宠物主人）
-export const reviewAdoption = async (
-  adoptionId: string,
-  status: 'approved' | 'rejected',
-  comment?: string
-) => {
-  const response = await api.patch(`/adoption/${adoptionId}/review`, {
-    status,
-    comment,
-  })
-  return response.data
-}
-
-// 撤回领养申请
-export const cancelAdoption = async (adoptionId: string) => {
-  const response = await api.patch(`/adoption/${adoptionId}/cancel`)
-  return response.data
-}
-
-// 完成领养
-export const completeAdoption = async (adoptionId: string) => {
-  const response = await api.patch(`/adoption/${adoptionId}/complete`)
-  return response.data
-}
-
-// 获取待审核数量
-export const getPendingCount = async () => {
-  const response = await api.get('/adoption/pending-count')
-  return response.data
-}
-
-// 获取宠物的领养申请列表
-export const getPetAdoptions = async (petId: string) => {
-  const response = await api.get(`/pets/${petId}/adoptions`)
-  return response.data
 }

@@ -32,8 +32,16 @@ export interface Comment {
 }
 
 // 创建帖子
-export const createPost = async (data: Partial<Post>) => {
-  const response = await api.post('/posts', data)
+export const createPost = async (data: Partial<Post> | FormData) => {
+  // FormData 请求须让浏览器自动设置 Content-Type（含正确的 boundary），
+  // 覆盖 axios 实例默认的全局 application/json 头，否则 multipart 解析失败
+  const config: any = {}
+  if (data instanceof FormData) {
+    config.headers = {
+      'Content-Type': undefined
+    }
+  }
+  const response = await api.post('/posts', data, config)
   return response.data
 }
 

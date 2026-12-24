@@ -63,6 +63,7 @@ export const createKindergarten = async (data: Partial<Kindergarten>) => {
 export const getKindergartens = async (params?: {
   page?: number
   limit?: number
+  available?: boolean
 }) => {
   const response = await api.get('/kindergartens', { params })
   return response.data
@@ -93,11 +94,7 @@ export const deleteKindergarten = async (kindergartenId: string) => {
 export const enrollPet = async (
   kindergartenId: string,
   data: {
-    petName: string
-    petType: string
-    petPhoto?: string
-    ownerName: string
-    ownerPhone: string
+    petId: string
     startDate: string
     notes?: string
   }
